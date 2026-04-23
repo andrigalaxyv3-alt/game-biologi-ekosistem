@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarik Tambang Ekosistem - Biologi Kelas X</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            overflow: hidden;
+            background: #e2f3f5;
+        }
+
+        .game-font {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        .rope {
+            height: 12px;
+            background: repeating-linear-gradient(
+                45deg,
+                #8b4513,
+                #8b4513 10px,
+                #a0522d 10px,
+                #a0522d 20px
+            );
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .character {
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col items-center justify-center">
+
+    <!-- Audio Element -->
+    <audio id="bg-music" loop>
+        <source src="https://github.com/andrigalaxyv3-alt/musiku/raw/refs/heads/main/Path_Through_the_Canopy.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Splash Screen -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-green-600 flex flex-col items-center justify-center text-white text-center p-6">
+        <h1 class="text-5xl md:text-7xl game-font mb-4 drop-shadow-lg">TARIK TAMBANG<br>EKOSISTEM</h1>
+        <p class="text-xl mb-8 max-w-md">Menangkan tarik tambang dengan menjawab pertanyaan Biologi Kelas X! Tarik tali ke kiri untuk menang.</p>
+        <button onclick="startGame()" class="bg-yellow-400 hover:bg-yellow-300 text-green-900 px-10 py-4 rounded-full text-2xl font-bold transition-all transform hover:scale-110 shadow-xl">
+            MULAI BERMAIN
+        </button>
+    </div>
+
+    <!-- UI Hud -->
+    <div id="game-ui" class="hidden fixed top-4 w-full px-8 flex justify-between items-center z-40">
+        <div class="flex gap-4">
+            <div class="bg-white/80 backdrop-blur-md p-3 rounded-xl shadow-md border-b-4 border-blue-500">
+                <span class="font-bold text-blue-600">TIM KAMU:</span>
+                <span id="score-player" class="ml-2 text-2xl font-bold">0</span>
+            </div>
+            <!-- Mute Button -->
+            <button onclick="toggleMusic()" id="mute-btn" class="bg-white/80 backdrop-blur-md p-3 rounded-xl shadow-md border-b-4 border-gray-400 text-2xl">
+                🔊
+            </button>
+        </div>
+        <div class="bg-white/80 backdrop-blur-md p-3 rounded-xl shadow-md border-b-4 border-red-500">
+            <span class="font-bold text-red-600">TIM LAWAN:</span>
+            <span id="score-ai" class="ml-2 text-2xl font-bold">0</span>
+        </div>
+    </div>
+
+    <!-- Game Arena -->
+    <main id="arena" class="relative w-full h-full bg-gradient-to-b from-sky-300 via-green-100 to-green-400 flex flex-col items-center overflow-hidden">
+        
+        <!-- Decoration: Trees & Clouds -->
+        <div class="absolute top-20 left-10 text-6xl opacity-50 floating">☁️</div>
+        <div class="absolute top-40 right-20 text-5xl opacity-50 floating" style="animation-delay: 1s;">☁️</div>
+        <div class="absolute bottom-20 left-4 text-8xl opacity-80">🌳</div>
+        <div class="absolute bottom-20 right-4 text-8xl opacity-80">🌲</div>
+
+        <!-- The Rope & Characters -->
+        <div id="rope-container" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[200%] flex items-center justify-center transition-transform duration-500">
+            
+            <!-- Player Side -->
+            <div id="player-team" class="flex items-center gap-2 mr-4">
+                <div class="character text-6xl">🦁</div>
+                <div class="character text-6xl">🦅</div>
+                <div class="character text-6xl">🐺</div>
+            </div>
+
+            <!-- The Rope -->
+            <div class="rope w-1/3 relative">
+                <div class="absolute top-[-20px] left-1/2 -translate-x-1/2 w-4 h-12 bg-red-600 rounded-full border-2 border-white shadow-lg"></div>
+            </div>
+
+            <!-- Enemy Side -->
+            <div id="ai-team" class="flex items-center gap-2 ml-4">
+                <div class="character text-6xl">🦗</div>
+                <div class="character text-6xl">🐁</div>
+                <div class="character text-6xl">🐛</div>
+            </div>
+
+        </div>
+
+        <!-- Question Panel -->
+        <div id="quiz-panel" class="absolute bottom-10 w-full max-w-2xl px-4 z-40">
+            <div class="bg-white p-6 rounded-3xl shadow-2xl border-4 border-green-500">
+                <div id="question-text" class="text-lg md:text-xl font-bold text-gray-800 mb-6 text-center">
+                    Pertanyaan akan muncul di sini...
+                </div>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Result Modal -->
+    <div id="result-modal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full text-center">
+            <h2 id="result-title" class="text-4xl game-font mb-4">HASIL</h2>
+            <p id="result-message" class="text-xl mb-6">Pesan hasil pertandingan</p>
+            <button onclick="location.reload()" class="bg-green-500 hover:bg-green-400 text-white px-8 py-3 rounded-full font-bold text-xl transition-all">
+                Main Lagi
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Komponen abiotik dalam ekosistem yang berperan sebagai sumber energi utama adalah...",
+                a: ["Tanah", "Cahaya Matahari", "Air", "Udara"],
+                correct: 1
+            },
+            {
+                q: "Organisme yang mampu mengubah energi cahaya menjadi energi kimia (makanan) disebut...",
+                a: ["Konsumen", "Dekomposer", "Autotrof", "Heterotrof"],
+                correct: 2
+            },
+            {
+                q: "Dalam rantai makanan, jamur dan bakteri biasanya berperan sebagai...",
+                a: ["Produsen", "Konsumen Puncak", "Dekomposer", "Herbivora"],
+                correct: 2
+            },
+            {
+                q: "Urutan perpindahan energi yang benar dalam suatu ekosistem adalah...",
+                a: ["Matahari - Konsumen - Produsen", "Matahari - Produsen - Konsumen", "Produsen - Matahari - Konsumen", "Konsumen - Produsen - Matahari"],
+                correct: 1
+            },
+            {
+                q: "Interaksi antara harimau dan rusa di hutan merupakan contoh...",
+                a: ["Mutualisme", "Komensalisme", "Predasi", "Kompetisi"],
+                correct: 2
+            },
+            {
+                q: "Kumpulan berbagai populasi yang hidup di suatu wilayah dan saling berinteraksi disebut...",
+                a: ["Individu", "Ekosistem", "Biosfer", "Komunitas"],
+                correct: 3
+            },
+            {
+                q: "Siklus biogeokimia yang melibatkan proses transpirasi dan presipitasi adalah...",
+                a: ["Siklus Karbon", "Siklus Nitrogen", "Siklus Air", "Siklus Fosfor"],
+                correct: 2
+            },
+            {
+                q: "Aliran energi di dalam ekosistem bersifat...",
+                a: ["Siklus tertutup", "Satu arah", "Bolak-balik", "Tetap diam"],
+                correct: 1
+            },
+            {
+                q: "Zat pencemar yang tidak dapat diuraikan oleh mikroorganisme disebut...",
+                a: ["Biodegradable", "Non-biodegradable", "Organik", "Nutrisi"],
+                correct: 1
+            },
+            {
+                q: "Piramida yang menggambarkan jumlah energi pada setiap tingkatan trofik adalah...",
+                a: ["Piramida Jumlah", "Piramida Biomassa", "Piramida Energi", "Piramida Populasi"],
+                correct: 2
+            }
+        ];
+
+        let currentQuestion = 0;
+        let ropePosition = 0; 
+        const WIN_THRESHOLD = 5;
+        const bgMusic = document.getElementById('bg-music');
+        let isMuted = false;
+
+        function startGame() {
+            document.getElementById('splash-screen').classList.add('hidden');
+            document.getElementById('game-ui').classList.remove('hidden');
+            
+            // Start Music (User interaction has happened)
+            bgMusic.play().catch(e => console.log("Audio play failed:", e));
+            
+            shuffleArray(questions);
+            renderQuestion();
+        }
+
+        function toggleMusic() {
+            const btn = document.getElementById('mute-btn');
+            if (bgMusic.paused || bgMusic.muted) {
+                bgMusic.muted = false;
+                bgMusic.play();
+                btn.innerText = '🔊';
+            } else {
+                bgMusic.muted = true;
+                btn.innerText = '🔇';
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function renderQuestion() {
+            if (currentQuestion >= questions.length) {
+                endGame(ropePosition > 0 ? "Menang" : "Kalah");
+                return;
+            }
+
+            const data = questions[currentQuestion];
+            document.getElementById('question-text').innerText = data.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            data.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-gray-100 hover:bg-blue-500 hover:text-white p-4 rounded-xl font-bold text-left transition-all border-b-4 border-gray-300 hover:border-blue-700 active:transform active:scale-95";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(index) {
+            const data = questions[currentQuestion];
+            const isCorrect = index === data.correct;
+
+            if (isCorrect) {
+                ropePosition++;
+                showFeedback("BENAR! Tarik!", "green");
+            } else {
+                ropePosition--;
+                showFeedback("SALAH! Lawan menarik!", "red");
+            }
+
+            updateVisuals();
+            currentQuestion++;
+
+            setTimeout(() => {
+                if (Math.abs(ropePosition) >= WIN_THRESHOLD) {
+                    endGame(ropePosition >= WIN_THRESHOLD ? "MENANG!" : "KALAH!");
+                } else {
+                    renderQuestion();
+                }
+            }, 1000);
+        }
+
+        function updateVisuals() {
+            const container = document.getElementById('rope-container');
+            const moveX = ropePosition * 50; 
+            container.style.transform = `translateX(calc(-50% - ${moveX}px)) translateY(-50%)`;
+
+            document.getElementById('score-player').innerText = Math.max(0, ropePosition);
+            document.getElementById('score-ai').innerText = Math.max(0, -ropePosition);
+
+            if (ropePosition > 0) {
+                document.getElementById('ai-team').classList.add('shake');
+                setTimeout(() => document.getElementById('ai-team').classList.remove('shake'), 500);
+            } else if (ropePosition < 0) {
+                document.getElementById('player-team').classList.add('shake');
+                setTimeout(() => document.getElementById('player-team').classList.remove('shake'), 500);
+            }
+        }
+
+        function showFeedback(msg, color) {
+            const feedback = document.createElement('div');
+            feedback.className = `fixed top-1/3 left-1/2 -translate-x-1/2 font-bold text-4xl game-font z-[100] text-${color}-600 drop-shadow-md animate-bounce`;
+            feedback.innerText = msg;
+            document.body.appendChild(feedback);
+            setTimeout(() => feedback.remove(), 1000);
+        }
+
+        function endGame(status) {
+            const modal = document.getElementById('result-modal');
+            const title = document.getElementById('result-title');
+            const message = document.getElementById('result-message');
+
+            modal.classList.remove('hidden');
+            title.innerText = `KAMU ${status}`;
+            title.className = `text-4xl game-font mb-4 ${status.includes('MENANG') ? 'text-green-600' : 'text-red-600'}`;
+            
+            if (status.includes('MENANG')) {
+                message.innerText = "Luar biasa! Kamu memahami keseimbangan ekosistem dengan sangat baik. Predator berhasil menjaga populasi!";
+            } else {
+                message.innerText = "Yah, tim lawan lebih kuat. Sepertinya ekosistem sedang tidak seimbang. Ayo pelajari lagi materinya!";
+            }
+        }
+    </script>
+</body>
+</html>
